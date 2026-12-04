@@ -53,3 +53,19 @@ assert.equal(recovered.logos[historicalKey],customLogo);
 assert.equal(recovered.events[0].logoOverride,customLogo);
 assert.equal(recovered.events[0].title,ok.title);
 console.log('6 historical custom-logo preservation and recovery assertions passed');
+
+const {fitSummaryLogos}=moduleLoad('summary-logos');
+for(const [width,height] of [[274,206],[274,396],[274,154],[180,110]]) {
+  let previousSize=Infinity;
+  for(let count=1;count<=2000;count++) {
+    const layout=fitSummaryLogos(count,width,height),rows=Math.ceil(count/layout.columns);
+    assert.ok(layout.size>0);
+    assert.ok(layout.columns*layout.size+(layout.columns-1)*layout.gap<=width+0.001);
+    assert.ok(rows*layout.size+(rows-1)*layout.gap<=height+0.001);
+    assert.ok(layout.size<=previousSize+0.001);
+    previousSize=layout.size;
+  }
+}
+assert.equal(fitSummaryLogos(12,274,206).columns,4);
+assert.equal(fitSummaryLogos(0,274,206).size,0);
+console.log('Daily summary fit passed for 1–2000 logos in post, story, holiday and compact areas');

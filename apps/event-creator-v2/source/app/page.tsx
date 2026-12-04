@@ -1,6 +1,7 @@
 "use client";
 
 import { LOGO_LIBRARY_VERSION, migrateLogoLibrary } from "./logo-library";
+import SummaryLogos from "./summary-logos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import {validateProject,duplicateKey,campusText,validDate,projectSignature} from "./studio-model";
@@ -1433,8 +1434,7 @@ function SummaryGrid({
         const es = events.filter((e) => e.date === date),
           c = SUMMARY_COLORS[i % SUMMARY_COLORS.length],
           holiday = getHoliday(date),
-          allClubs=Array.from(new Map(es.flatMap(e=>e.logoOverride?[{name:e.club,override:e.logoOverride}]:splitClubs(e.club).map(name=>({name,override:undefined}))).map(c=>[normalize(c.name),c])).values()),
-          clubs=allClubs.slice(0,10);
+          clubs=Array.from(new Map(es.flatMap(e=>e.logoOverride?[{name:e.club,override:e.logoOverride}]:splitClubs(e.club).map(name=>({name,override:undefined}))).map(c=>[normalize(c.name),c])).values());
         return (
           <article
             key={date}
@@ -1451,7 +1451,7 @@ function SummaryGrid({
                 <b>{holiday}</b>
               </div>
             )}
-            <div className={`summary-logos count-${clubs.length}`}>
+            <SummaryLogos count={clubs.length}>
               {clubs.map((club, j) => (
                 <ClubLogo
                   key={j}
@@ -1460,8 +1460,7 @@ function SummaryGrid({
                   override={club.override}
                 />
               ))}
-            </div>
-            {allClubs.length>clubs.length&&<small>+{allClubs.length-clubs.length} kulüp · Detay sayfalarında</small>}
+            </SummaryLogos>
           </article>
         );
       })}
