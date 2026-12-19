@@ -2,7 +2,7 @@
 
 import { LOGO_LIBRARY_VERSION, migrateLogoLibrary } from "./logo-library";
 import SummaryLogos from "./summary-logos";
-import {normalizeLayout,packDesignedPages,moveCardBetweenPages,groupPageEvents,canvasDesignStyle} from "./studio-layout";
+import {normalizeLayout,packDesignedPages,moveCardBetweenPages,groupPageEvents,canvasDesignStyle,buildMailRows,sortMailEvents,reorderMailEvents} from "./studio-layout";
 import {DesignInspector,PageStrip,InlineText} from "./studio-workspace";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
@@ -45,7 +45,7 @@ type EventItem = {
   location: string;
   order?: number;
   logoOverride?: string;
-  design?: {color?:string;titleSize?:number;logoSize?:number};
+  design?: {color?:string;titleSize?:number;logoSize?:number;mailWide?:boolean;mailOrder?:number};
 };
 declare global { interface Window { __sksDragged?: boolean } }
 type DraftSnapshot = {
@@ -529,7 +529,7 @@ export default function Home() {
         305 +
           grouped.reduce(
             (total, [, items]) =>
-              total + 72 + Math.ceil(items.length / 4) * 210,
+              total + 72 + buildMailRows(items).length * 210,
             0,
           ),
       ),
@@ -760,6 +760,7 @@ export default function Home() {
     if(format==="post"||format==="story"){const target=socialPages.findIndex(p=>p.some(e=>e.id===targetId));moveToPage(sourceId,target,targetId);return;}
     const sourceDay=events.find(e=>e.id===sourceId)?.date,targetDay=events.find(e=>e.id===targetId)?.date;
     if(sourceDay!==targetDay){setNotice("Gün değiştirmek için tarih alanını düzenleyin; sürükleme yalnızca aynı gün içindir.");return;}
+    if(format==="mail"){setEvents(current=>reorderMailEvents(current,sourceId,{beforeId:targetId}));setNotice("Mail bültenindeki kart sırası güncellendi");return;}
     setEvents((current) => {
       const source = current.find((e) => e.id === sourceId),
         target = current.find((e) => e.id === targetId);
@@ -803,6 +804,9 @@ export default function Home() {
   }
 
   const selectedEvent=events.find(e=>e.id===selected)||events[0];
+  const mailDay=selectedEvent?sortMailEvents(events.filter(e=>e.date===selectedEvent.date)):[];
+  const mailPosition={index:mailDay.findIndex(e=>e.id===selectedEvent?.id),total:mailDay.length,custom:mailDay.some(e=>e.design?.mailOrder!==undefined)};
+  const sidebarEvents=format==="mail"?grouped.flatMap(([,items])=>sortMailEvents(items)):events;
   const usedClubs = Array.from(
     new Set(events.flatMap((event) => splitClubs(event.club))),
   ).sort((a, b) => a.localeCompare(b, "tr-TR"));
@@ -988,7 +992,7 @@ export default function Home() {
             </div>
             <div className="event-filters"><input aria-label="Etkinlik veya kulüp ara" placeholder="Etkinlik veya kulüp ara" value={eventQuery} onChange={e=>setEventQuery(e.target.value)}/><input aria-label="Etkinlik günü filtresi" type="date" value={eventDay} onChange={e=>setEventDay(e.target.value)}/></div>
             <div className="event-list">
-              {events.filter(e=>(!eventDay||e.date===eventDay)&&normalize(e.club+e.title).includes(normalize(eventQuery))).map((e) => (
+              {sidebarEvents.filter(e=>(!eventDay||e.date===eventDay)&&normalize(e.club+e.title).includes(normalize(eventQuery))).map((e) => (
                 <button
                   key={e.id}
                   onClick={() => selectForEdit(e.id)}
@@ -1100,7 +1104,7 @@ export default function Home() {
           </ZoomView>
           {(format==="post"||format==="story")&&<PageStrip pages={socialPages} page={page} onPage={setPage} onMove={moveToPage} dragged={dragged} format={format} renderPage={items=><div className={`design-canvas ${format}`} style={{...canvasDesignStyle(settings,format),width:1080,height:format==="story"?1920:1350,backgroundImage:background?`linear-gradient(180deg,rgba(5,40,29,.82),rgba(5,26,21,.94)),url(${background})`:undefined}}><DesignHeader range={items[0]?displayDate(items[0].date):rangeExact} count={items.length}/><EventDesign grouped={groupPageEvents(items)} logos={logos} format={format} onSelect={()=>{}} onMove={()=>{}} dragged={dragged}/><DesignFooter/></div>}/>}
         </section>
-        <DesignInspector event={selectedEvent} onUpdate={(key,value)=>update(selectedEvent.id,key,value)} onDesign={design=>setEvents(items=>items.map(e=>e.id===selectedEvent.id?{...e,design}:e))} onLogo={async file=>{const id=selectedEvent.id;try{const image=await prepareImage(file,{trim:settings.trimLogos||false});update(id,"logoOverride",image.data);if(image.warning)setNotice(image.warning);}catch(err){setNotice(err.message);}}} onFullEdit={()=>setQuickOpen(true)} settings={settings} onSettings={value=>commitProject({settings:value})} format={format} pages={socialPages} page={page} onMove={moveToPage} onBreak={breakAtCard} color={getCampus(selectedEvent?.campus||"").color}/>
+        <DesignInspector event={selectedEvent} onUpdate={(key,value)=>update(selectedEvent.id,key,value)} onDesign={design=>setEvents(items=>items.map(e=>e.id===selectedEvent.id?{...e,design}:e))} onLogo={async file=>{const id=selectedEvent.id;try{const image=await prepareImage(file,{trim:settings.trimLogos||false});update(id,"logoOverride",image.data);if(image.warning)setNotice(image.warning);}catch(err){setNotice(err.message);}}} onFullEdit={()=>setQuickOpen(true)} settings={settings} onSettings={value=>commitProject({settings:value})} format={format} pages={socialPages} page={page} onMove={moveToPage} onBreak={breakAtCard} mailPosition={mailPosition} onMailOrder={action=>{setEvents(current=>reorderMailEvents(current,selectedEvent.id,action));setNotice("Mail bültenindeki kart sırası güncellendi");}} color={getCampus(selectedEvent?.campus||"").color}/>
       </div>
       <div ref={probeRef} className="layout-probes" aria-hidden="true">{["post","story"].map(kind=><div key={kind} data-probe={kind} className={`design-canvas ${kind}`} style={{...canvasDesignStyle(settings,kind),width:1080,height:"auto",overflow:"visible"}}><DesignHeader range={rangeExact} count={events.length}/><div className="design-body"><div className="day-label"><b>Pazartesi</b></div><div className="cards-grid">{events.map(e=><div key={e.id} data-measure-id={e.id}><EventCard event={e} logos={logos} onSelect={()=>{}} onMove={()=>{}} dragged={dragged}/></div>)}</div></div><DesignFooter/></div>)}</div>
       <BatchExports
@@ -1413,11 +1417,7 @@ function EventDesign({
   return (
     <div className="design-body">
       {grouped.map(([date, items], dayIndex) => {
-        const rows: EventItem[][] = [];
-        if (format === "mail") {
-          for (let i = 0; i < items.length; i += 4)
-            rows.push(items.slice(i, i + 4));
-        } else rows.push(items);
+        const rows: EventItem[][] = format === "mail" ? buildMailRows(items) : [items];
         const dayColor =
           format === "mail"
             ? SUMMARY_COLORS[dayIndex % SUMMARY_COLORS.length].color
@@ -1436,7 +1436,7 @@ function EventDesign({
             </div>
             {rows.map((row, i) => (
               <div
-                className={`cards-grid ${format === "mail" ? "mail-row " : ""}cols-${row.length}`}
+                className={`cards-grid ${format === "mail" ? "mail-row "+(row[0]?.design?.mailWide?"mail-row-featured ":"") : ""}cols-${row.length}`}
                 key={i}
               >
                 {row.map((e) => (

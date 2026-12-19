@@ -1,5 +1,5 @@
 import {normalizeEventDesign,normalizeStudioSettings} from './studio-layout';
-export type StudioEvent = {id:string;club:string;title:string;date:string;endDate?:string;time:string;location:string;campus:string;speaker:string;order?:number;logoOverride?:string;design?:{color?:string;titleSize?:number;logoSize?:number}};
+export type StudioEvent = {id:string;club:string;title:string;date:string;endDate?:string;time:string;location:string;campus:string;speaker:string;order?:number;logoOverride?:string;design?:{color?:string;titleSize?:number;logoSize?:number;mailWide?:boolean;mailOrder?:number}};
 export const keyOf=(v:unknown)=>String(v||'').toLocaleLowerCase('tr-TR').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i').replace(/[^a-z0-9]/g,'');
 export const validDate=(s:string)=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+'T12:00:00Z'))&&new Date(s+'T12:00:00Z').toISOString().slice(0,10)===s;
 export function canonicalTime(value:string){const m=String(value||'').trim().match(/^(\d{1,2})[.:](\d{2})(?:\s*[-–—]\s*(\d{1,2})[.:](\d{2}))?$/);if(!m||+m[1]>23||+m[2]>59||(m[3]&&(+m[3]>23||+m[4]>59)))return '';return m[1].padStart(2,'0')+':'+m[2]+(m[3]?'–'+m[3].padStart(2,'0')+':'+m[4]:'');}

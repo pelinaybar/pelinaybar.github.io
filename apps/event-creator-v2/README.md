@@ -9,6 +9,7 @@ Excel'den aktarılan öğrenci kulübü etkinliklerini Mail Bülteni, Instagram 
 - Sol panel: çıktı formatları, Excel / logo / arka plan kaynakları ve etkinlik listesi.
 - Orta alan: canlı tasarım ve post / story sayfalarının küçük önizlemeleri.
 - Sağ panel: seçili etkinliğin metni, vurgu rengi, başlık ve logo boyutu; tasarım temaları ve yerleşim ayarları.
+- Mail bülteninde seçili etkinliği tam satır genişliğinde öne çıkarın; Yukarı, Aşağı veya En üste al ile aynı gün içindeki yerini değiştirin. Mail sırası post ve story sırasından bağımsız kaydedilir.
 - Önizlemedeki metinleri veya kulüp logosunu çift tıklayarak düzenleyin. Değişiklikler önizleme ve PNG çıktısında aynıdır.
 - Etkinlikleri soldaki sürükleme tutamacından aynı günün sayfa önizlemesine bırakın veya sağ paneldeki sayfa seçimini kullanın. Yer yetmiyorsa taşıma uygulanmaz.
 - Post ve story için ayrı kart sayısı, kart aralığı, iç boşluk ve yazı ölçeği seçilebilir. Dengeli dağılım beş etkinliği 3+2 olarak böler; otomatik dağılıma dönülebilir.

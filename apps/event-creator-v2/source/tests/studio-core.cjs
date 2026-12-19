@@ -139,3 +139,33 @@ const ImportReview=moduleLoad('studio-import-review').default;
 const reviewHtml=server.renderToStaticMarkup(React.createElement(ImportReview,{current:[styledOld,untouched],incoming:[changedIncoming,newIncoming],onBack:()=>{},onApply:()=>{}}));
 assert.ok(reviewHtml.includes('Yeni salon'));assert.ok(reviewHtml.includes('Korunacak Etkinlik'));assert.ok(reviewHtml.includes('Seçilen değişiklikleri uygula'));
 console.log('Excel update review renders changed values and missing records before confirmation');
+
+const mailFive=five.map((e,i)=>({...e,time:`${String(10+i).padStart(2,'0')}:00`,order:i,design:i===2?{color:'#008888',mailWide:true}:undefined}));
+let mailRows=layout.buildMailRows(mailFive);
+assert.deepEqual(Array.from(mailRows,r=>r.length),[2,1,2]);
+assert.equal(mailRows[1][0].id,'p2');
+const promoted=layout.reorderMailEvents(mailFive,'p2','first');
+assert.equal(layout.sortMailEvents(promoted)[0].id,'p2');
+assert.deepEqual(Array.from(layout.buildMailRows(promoted),r=>r.length),[1,4]);
+assert.deepEqual(Array.from(promoted,e=>e.order),Array.from(mailFive,e=>e.order));
+assert.deepEqual(Array.from(promoted,e=>e.date),Array.from(mailFive,e=>e.date));
+assert.equal(promoted.find(e=>e.id==='p2').design.color,'#008888');
+assert.equal(layout.sortMailEvents(layout.reorderMailEvents(promoted,'p2','down'))[1].id,'p2');
+assert.equal(layout.sortMailEvents(layout.reorderMailEvents(promoted,'p2','up'))[0].id,'p2');
+const resetMail=layout.reorderMailEvents(promoted,'p2','reset');
+assert.deepEqual(Array.from(layout.sortMailEvents(resetMail),e=>e.id),Array.from(mailFive,e=>e.id));
+assert.equal(resetMail.find(e=>e.id==='p2').design.mailWide,true);
+const mailOtherDay={...mailFive[0],id:'otherday',date:'2026-12-22'};
+assert.equal(layout.reorderMailEvents([...mailFive,mailOtherDay],'p2',{beforeId:'otherday'}).at(-1),mailOtherDay);
+const mailBackup=m.validateProject({events:promoted}).project;
+const mailRestored=m.validateProject(c.readHistory(c.packHistory([mailBackup]))[0]).project;
+assert.equal(mailRestored.events.find(e=>e.id==='p2').design.mailWide,true);
+assert.equal(mailRestored.events.find(e=>e.id==='p2').design.mailOrder,0);
+for(let count=1;count<=120;count++){
+ const items=Array.from({length:count},(_,i)=>({...ok,id:'mail-'+i,order:i,design:i%5===0?{mailWide:true}:undefined}));
+ const rows=layout.buildMailRows(layout.reorderMailEvents(items,'mail-'+(count-1),'first'));
+ assert.equal(rows.flat().length,count);assert.equal(new Set(rows.flat().map(e=>e.id)).size,count);
+ for(const row of rows){assert.ok(row.length<=4);if(row.some(e=>e.design?.mailWide))assert.equal(row.length,1);}
+}
+assert.equal(layout.buildMailRows([]).length,0);
+console.log('Mail full-width rows, independent ordering, day boundaries and backup round trips passed (1–120 records)');
