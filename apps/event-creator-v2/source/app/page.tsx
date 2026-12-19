@@ -2,6 +2,8 @@
 
 import { LOGO_LIBRARY_VERSION, migrateLogoLibrary } from "./logo-library";
 import SummaryLogos from "./summary-logos";
+import {normalizeLayout,packDesignedPages,moveCardBetweenPages,groupPageEvents,canvasDesignStyle} from "./studio-layout";
+import {DesignInspector,PageStrip,InlineText} from "./studio-workspace";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import {validateProject,duplicateKey,campusText,validDate,projectSignature} from "./studio-model";
@@ -43,6 +45,7 @@ type EventItem = {
   location: string;
   order?: number;
   logoOverride?: string;
+  design?: {color?:string;titleSize?:number;logoSize?:number};
 };
 declare global { interface Window { __sksDragged?: boolean } }
 type DraftSnapshot = {
@@ -534,11 +537,11 @@ export default function Home() {
   );
   const f =
     format === "mail" ? { ...FORMATS.mail, h: mailHeight } : FORMATS[format];
-  const postPages=useMemo<EventItem[][]>(()=>packPages(grouped,pageMetrics.post.heights,pageMetrics.post.budget,pageMetrics.post.gap),[grouped,pageMetrics]);
-  const storyPages=useMemo<EventItem[][]>(()=>packPages(grouped,pageMetrics.story.heights,pageMetrics.story.budget,pageMetrics.story.gap),[grouped,pageMetrics]);
+  const postPages=useMemo<EventItem[][]>(()=>packDesignedPages(grouped,pageMetrics.post.heights,pageMetrics.post.budget,pageMetrics.post.gap,normalizeLayout(settings.layouts?.post)),[grouped,pageMetrics,settings.layouts]);
+  const storyPages=useMemo<EventItem[][]>(()=>packDesignedPages(grouped,pageMetrics.story.heights,pageMetrics.story.budget,pageMetrics.story.gap,normalizeLayout(settings.layouts?.story,"story")),[grouped,pageMetrics,settings.layouts]);
   const socialPages=format==="story"?storyPages:postPages;
   useEffect(()=>{setPage(p=>Math.max(0,Math.min(p,socialPages.length-1)));},[socialPages.length]);
-  useEffect(()=>{let disposed=false;const measure=()=>{if(disposed||!probeRef.current)return;const result:any={};for(const kind of ["post","story"]){const root=probeRef.current.querySelector(`[data-probe="${kind}"]`);if(!root)continue;const heights={};root.querySelectorAll<HTMLElement>('[data-measure-id]').forEach(el=>heights[el.dataset.measureId]=el.offsetHeight);const body=root.querySelector('.design-body'),grid=root.querySelector('.cards-grid'),day=root.querySelector<HTMLElement>('.day-label'),style=getComputedStyle(body);const gap=grid?parseFloat(getComputedStyle(grid).rowGap)||14:14;const budget=(kind==="post"?1350:1920)-root.querySelector<HTMLElement>('.design-header').offsetHeight-root.querySelector<HTMLElement>('.design-footer').offsetHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-(day?.offsetHeight||44)-20;result[kind]={heights,budget,gap};}setPageMetrics(old=>JSON.stringify(old)===JSON.stringify(result)?old:result);};document.fonts.ready.then(measure);const observer=new ResizeObserver(measure);if(probeRef.current)observer.observe(probeRef.current);window.addEventListener('resize',measure);return()=>{disposed=true;observer.disconnect();window.removeEventListener('resize',measure);};},[events,logos,settings]);
+  useEffect(()=>{let disposed=false;const measure=()=>{if(disposed||!probeRef.current)return;const result:any={};for(const kind of ["post","story"]){const root=probeRef.current.querySelector(`[data-probe="${kind}"]`);if(!root)continue;const heights={};root.querySelectorAll<HTMLElement>('[data-measure-id]').forEach(el=>heights[el.dataset.measureId]=el.offsetHeight);const body=root.querySelector('.design-body'),grid=root.querySelector('.cards-grid'),day=root.querySelector<HTMLElement>('.day-label'),style=getComputedStyle(body);const gap=grid?parseFloat(getComputedStyle(grid).rowGap)||14:14;const budget=(kind==="post"?1350:1920)-root.querySelector<HTMLElement>('.design-header').offsetHeight-root.querySelector<HTMLElement>('.design-footer').offsetHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom)-(day?.offsetHeight||44)-parseFloat(getComputedStyle(root.querySelector('.day-section')||body).rowGap||'8')-12;result[kind]={heights,budget,gap};}setPageMetrics(old=>JSON.stringify(old)===JSON.stringify(result)?old:result);};document.fonts.ready.then(measure);const observer=new ResizeObserver(measure);if(probeRef.current)observer.observe(probeRef.current);window.addEventListener('resize',measure);return()=>{disposed=true;observer.disconnect();window.removeEventListener('resize',measure);};},[events,logos,settings]);
   const visibleGrouped = useMemo(() => {
     if (format !== "post" && format !== "story") return grouped;
     return Object.entries(
@@ -622,6 +625,7 @@ export default function Home() {
     const o = new ResizeObserver(update);
     if (previewWrap.current) o.observe(previewWrap.current);
     if (canvas.current) o.observe(canvas.current);
+    const stage=previewWrap.current?.querySelector(".canvas-stage");if(stage)o.observe(stage);
     return () => o.disconnect();
   }, [f.w, f.h,zoomMode,focusPreview]);
   useEffect(() => {
@@ -736,10 +740,24 @@ export default function Home() {
   }
   function selectForEdit(id: string) {
     setSelected(id);
-    setQuickOpen(true);
+    const index=socialPages.findIndex(items=>items.some(e=>e.id===id));if(index>=0&&(format==="post"||format==="story"))setPage(index);
+  }
+  function moveToPage(id:string,target:number,beforeId?:string){
+    if(!id)return;const kind=format==="story"?"story":"post",metrics=pageMetrics[kind],layout=normalizeLayout(settings.layouts?.[kind],kind);
+    const result=moveCardBetweenPages(socialPages,id,target,metrics.heights,metrics.budget,metrics.gap,layout.maxCards,beforeId);
+    if(result.error){setNotice(result.error);return;}
+    commitProject({settings:{...settings,layouts:{...settings.layouts,[kind]:{...layout,pages:result.pages.map(items=>items.map(e=>e.id))}}}});
+    setSelected(id);setPage(result.pages.findIndex(items=>items.some(e=>e.id===id)));setNotice("Etkinlik sayfa yerleşimi güncellendi");
+  }
+  function breakAtCard(id:string){
+    const index=socialPages.findIndex(items=>items.some(e=>e.id===id));if(index<0)return;
+    const at=socialPages[index].findIndex(e=>e.id===id);if(at===0){setNotice("Bu kart zaten sayfanın başında.");return;}
+    const pages=socialPages.flatMap((items,i)=>i===index?[items.slice(0,at),items.slice(at)]:[items]);
+    const kind=format==="story"?"story":"post";commitProject({settings:{...settings,layouts:{...settings.layouts,[kind]:{...normalizeLayout(settings.layouts?.[kind],kind),pages:pages.map(p=>p.map(e=>e.id))}}}});setPage(index+1);
   }
   function moveEvent(sourceId: string, targetId: string) {
     if (sourceId === targetId) return;
+    if(format==="post"||format==="story"){const target=socialPages.findIndex(p=>p.some(e=>e.id===targetId));moveToPage(sourceId,target,targetId);return;}
     const sourceDay=events.find(e=>e.id===sourceId)?.date,targetDay=events.find(e=>e.id===targetId)?.date;
     if(sourceDay!==targetDay){setNotice("Gün değiştirmek için tarih alanını düzenleyin; sürükleme yalnızca aynı gün içindir.");return;}
     setEvents((current) => {
@@ -789,14 +807,14 @@ export default function Home() {
     new Set(events.flatMap((event) => splitClubs(event.club))),
   ).sort((a, b) => a.localeCompare(b, "tr-TR"));
   return (
-    <main className="studio-shell" data-logo-shape={settings.logoShape}>
+    <main className="studio-shell studio-modern" data-logo-shape={settings.logoShape} data-studio-theme={settings.theme||"kurumsal"} style={{"--chrome-height":chromeHeight+"px"} as React.CSSProperties}>
       <div className="save-status" role="status">{saveStatus}</div>
       {conflict&&<div className="tools-backdrop"><section className="tools-dialog" role="dialog" aria-modal="true" aria-label="Sekmeler arasında kayıt çakışması"><header><h2>Başka sekmede çalışma değişti</h2></header><div className="tools-body"><p>Bu sekmenin otomatik kaydı durduruldu. Kullanılacak sürümü seçin. Kendi sürümünüzü korumadan önce diğer sekmeyi kapatın.</p><button onClick={()=>{conflictRef.current=false;applyProject(conflict);setConflict(null);setSaveStatus("Diğer sekmenin sürümü açıldı");}}>Diğer sekmenin sürümünü aç</button><button onClick={()=>{conflictRef.current=false;setConflict(null);persistProject(projectRef.current);}}>Bu sekmenin sürümünü koru</button></div></section></div>}
       {exporting&&<div className="export-lock" role="dialog" aria-modal="true" aria-label="İndirme hazırlanıyor"><p>{notice}</p><button onClick={()=>{cancelExport.current=true;setNotice("İptal ediliyor…");}}>İndirmeyi iptal et</button></div>}
       {imageChoice&&<div className="tools-backdrop" style={{zIndex:200}}><section className="tools-dialog" role="dialog" aria-modal="true" aria-label="Logo kırpma karşılaştırması"><header><h2>{imageChoice.club} · Logo görünümünü seç</h2><button onClick={()=>setImageChoice(null)}>Kapat</button></header><div className="tools-body tools-grid">{[['original','Orijinal boşlukları koru'],['trimmed','Kenar boşluklarını kırp']].map(([key,label])=><button key={key} onClick={()=>{const image=imageChoice[key];setLogos(p=>({...p,[normalize(imageChoice.club)]:image.data}));setNotice(image.warning||'Logo güncellendi');setImageChoice(null);}}><img alt={label} src={imageChoice[key].data} style={{width:200,height:200,objectFit:'contain',display:'block',margin:'auto'}}/>{label}<small>{imageChoice[key].warning}</small></button>)}</div></section></div>}
       {inspectCard&&selectedEvent&&<div className="tools-backdrop"><section role="dialog" aria-modal="true" aria-label="Etkinlik kartı inceleme" className="tools-dialog card-inspection"><header><h2>Etkinlik kartı · Büyük inceleme</h2><button onClick={()=>setInspectCard(false)}>Kapat</button></header><div className="tools-body"><div className="design-canvas post" style={{width:1080,height:"auto",padding:24}}><EventCard event={selectedEvent} logos={logos} onSelect={()=>{setInspectCard(false);setQuickOpen(true);}} onMove={()=>{}} dragged={dragged}/></div></div></section></div>}
       {preflight&&<ExportReview issues={preflight.issues} busy={exporting} onClose={()=>setPreflight(null)} onContinue={()=>{const p=preflight;setPreflight(null);runExport(p.names,p.zip,true);}}/>}
-      {importBook && <ExcelImport book={importBook} onClose={()=>setImportBook(null)} onImport={(items,report)=>{addHistory("Excel aktarımı öncesi",events);commitProject({events:items,settings:{...settings,importReport:report}});setSelected(items[0]?.id||"");setImportBook(null);setNotice(`${items.length} etkinlik kontrol edilerek aktarıldı`);}}/>}
+      {importBook && <ExcelImport book={importBook} currentEvents={events} onClose={()=>setImportBook(null)} onImport={(items,report)=>{addHistory("Excel aktarımı öncesi",events);commitProject({events:items,settings:{...settings,importReport:report}});setSelected(items[0]?.id||"");setImportBook(null);setNotice(`${items.length} etkinlik kontrol edilerek aktarıldı`);}}/>}
       {quickOpen && selectedEvent && (
         <QuickEditor
           event={selectedEvent}
@@ -834,7 +852,7 @@ export default function Home() {
       <header className="topbar">
         <div className="brand-mark">SKS</div>
         <div>
-          <h1>Etkinlik Stüdyosu</h1>
+          <h1>Etkinlik Stüdyosu <span className="studio-version">V2</span></h1>
           <p>2026–2027 Akademik Yılı</p>
         </div>
         <div className="top-actions">
@@ -990,7 +1008,7 @@ export default function Home() {
                       {e.club} · {e.time}
                     </small>
                   </span>
-                  <ChevronDown size={15} />
+                  <span className="event-drag-handle" role="button" tabIndex={-1} draggable aria-label="Etkinliği sayfaya sürükle" onClick={e=>e.stopPropagation()} onDragStart={evt=>{evt.stopPropagation();dragged.current=e.id;evt.dataTransfer.setData('text/sks-event',e.id);}} onDragEnd={()=>dragged.current=null}>⠿</span>
                 </button>
               ))}
             </div>
@@ -1042,6 +1060,7 @@ export default function Home() {
               className={`design-canvas ${format === "summaryStory" ? "summary summary-story" : format}`}
               ref={canvas}
               style={{
+                ...canvasDesignStyle(settings,format),
                 width: f.w,
                 height: format === "mail" ? "auto" : f.h,
                 minHeight: format === "mail" ? mailHeight : undefined,
@@ -1051,7 +1070,7 @@ export default function Home() {
                   : undefined,
               }}
             >
-              <DesignHeader
+              <DesignHeader onTitleChange={format==="mail"?value=>commitProject({settings:{...settings,mailTitle:value.slice(0,160)}}):undefined}
                 range={
                   (format === "post" || format === "story") &&
                   socialPages[page]?.[0]
@@ -1073,15 +1092,17 @@ export default function Home() {
                   format={format}
                   onSelect={selectForEdit}
                   onMove={moveEvent}
-                  dragged={dragged}
+                  dragged={dragged} selectedId={selected} onEdit={update}
                 />
               )}
               <DesignFooter />
             </div>
           </ZoomView>
+          {(format==="post"||format==="story")&&<PageStrip pages={socialPages} page={page} onPage={setPage} onMove={moveToPage} dragged={dragged} format={format} renderPage={items=><div className={`design-canvas ${format}`} style={{...canvasDesignStyle(settings,format),width:1080,height:format==="story"?1920:1350,backgroundImage:background?`linear-gradient(180deg,rgba(5,40,29,.82),rgba(5,26,21,.94)),url(${background})`:undefined}}><DesignHeader range={items[0]?displayDate(items[0].date):rangeExact} count={items.length}/><EventDesign grouped={groupPageEvents(items)} logos={logos} format={format} onSelect={()=>{}} onMove={()=>{}} dragged={dragged}/><DesignFooter/></div>}/>}
         </section>
+        <DesignInspector event={selectedEvent} onUpdate={(key,value)=>update(selectedEvent.id,key,value)} onDesign={design=>setEvents(items=>items.map(e=>e.id===selectedEvent.id?{...e,design}:e))} onLogo={async file=>{const id=selectedEvent.id;try{const image=await prepareImage(file,{trim:settings.trimLogos||false});update(id,"logoOverride",image.data);if(image.warning)setNotice(image.warning);}catch(err){setNotice(err.message);}}} onFullEdit={()=>setQuickOpen(true)} settings={settings} onSettings={value=>commitProject({settings:value})} format={format} pages={socialPages} page={page} onMove={moveToPage} onBreak={breakAtCard} color={getCampus(selectedEvent?.campus||"").color}/>
       </div>
-      <div ref={probeRef} className="layout-probes" aria-hidden="true">{["post","story"].map(kind=><div key={kind} data-probe={kind} className={`design-canvas ${kind}`} style={{width:1080,height:"auto",overflow:"visible"}}><DesignHeader range={rangeExact} count={events.length}/><div className="design-body"><div className="day-label"><b>Pazartesi</b></div><div className="cards-grid">{events.map(e=><div key={e.id} data-measure-id={e.id}><EventCard event={e} logos={logos} onSelect={()=>{}} onMove={()=>{}} dragged={dragged}/></div>)}</div></div><DesignFooter/></div>)}</div>
+      <div ref={probeRef} className="layout-probes" aria-hidden="true">{["post","story"].map(kind=><div key={kind} data-probe={kind} className={`design-canvas ${kind}`} style={{...canvasDesignStyle(settings,kind),width:1080,height:"auto",overflow:"visible"}}><DesignHeader range={rangeExact} count={events.length}/><div className="design-body"><div className="day-label"><b>Pazartesi</b></div><div className="cards-grid">{events.map(e=><div key={e.id} data-measure-id={e.id}><EventCard event={e} logos={logos} onSelect={()=>{}} onMove={()=>{}} dragged={dragged}/></div>)}</div></div><DesignFooter/></div>)}</div>
       <BatchExports
         grouped={grouped}
         pages={postPages}
@@ -1091,6 +1112,7 @@ export default function Home() {
         background={background}
         range={rangeExact}
         mailTitle={mailTitle}
+        settings={settings}
         mailHeight={mailHeight}
       />
     </main>
@@ -1270,7 +1292,7 @@ function Title({ n, title, sub }: { n: string; title: string; sub: string }) {
     </div>
   );
 }
-function DesignHeader({ range }: { range: string; count: number }) {
+function DesignHeader({ range,onTitleChange }: { range: string; count: number;onTitleChange?:(value:string)=>void }) {
   return (
     <header className="design-header">
       <div className="header-brand-logo">
@@ -1281,7 +1303,7 @@ function DesignHeader({ range }: { range: string; count: number }) {
       </div>
       <div className="header-copy">
         <small>Sağlık, Kültür ve Spor Daire Başkanlığı</small>
-        <strong>{range}</strong>
+        <strong><InlineText value={range} onChange={onTitleChange} label="Mail başlığını düzenle"/></strong>
         <b>Öğrenci Kulübü Etkinlikleri</b>
       </div>
       <div className="header-brand-logo right">
@@ -1311,6 +1333,7 @@ function LogoGroup({
   );
 }
 function EventCard({
+  onEdit,selectedId,
   event,
   logos,
   onSelect,
@@ -1318,6 +1341,8 @@ function EventCard({
   dragged,
 }: {
   event: EventItem;
+  selectedId?: string;
+  onEdit?:(id:string,key:keyof EventItem,value:string)=>void;
   logos: Record<string, string>;
   onSelect: (id: string) => void;
   onMove: (source: string, target: string) => void;
@@ -1326,13 +1351,13 @@ function EventCard({
   const c = getCampus(event.campus);
   return (
     <article
-      className="design-card interactive"
+      className={"design-card "+(onEdit?"interactive ":"")+(selectedId===event.id?"selected-card":"")} data-custom-logo-size={event.design?.logoSize?"true":undefined}
       tabIndex={0} role="button" aria-label={event.title+" · Etkinliği düzenle"} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onSelect(event.id);}}}
       data-event-id={event.id}
-      draggable
+      draggable={!!onEdit}
       onDragStart={e => {
         if(e.currentTarget.closest(".zoom-stage")){e.preventDefault();return;}
-        dragged.current = event.id;
+        dragged.current = event.id;e.dataTransfer.setData("text/sks-event",event.id);
       }}
       onDragEnd={() => {
         dragged.current = null;
@@ -1342,24 +1367,25 @@ function EventCard({
         e.preventDefault();
         if (dragged.current) onMove(dragged.current, event.id);
       }}
-      onClick={e=>{if(!e.currentTarget.closest(".zoom-stage")||!window.__sksDragged)onSelect(event.id);}}
+      onClick={e=>{if(!(e.target as HTMLElement).closest("[contenteditable=true]")&&(!e.currentTarget.closest(".zoom-stage")||!window.__sksDragged))onSelect(event.id);}}
       onDoubleClick={()=>onSelect(event.id)}
       title="Düzenlemek için tıklayın; sıralamak için sürükleyin"
-      style={{ "--c": c.color, "--soft": c.soft } as React.CSSProperties}
+      style={{ "--c": event.design?.color||c.color, "--soft": c.soft,"--card-logo-size":event.design?.logoSize?event.design.logoSize+"px":undefined } as React.CSSProperties}
     >
-      <div className="card-head">
+      <div className="card-head" onDoubleClick={evt=>{if(onEdit&&(evt.target as HTMLElement).closest('.logo-group')){evt.stopPropagation();evt.currentTarget.querySelector<HTMLInputElement>('input[type=file]')?.click();}}}>
+        {onEdit&&<input className="inline-logo-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Kart logosunu değiştir" onChange={async evt=>{const file=evt.target.files?.[0];evt.target.value='';if(!file)return;try{const image=await prepareImage(file);onEdit(event.id,'logoOverride',image.data);}catch(err){window.alert(err.message);}}}/>}
         <LogoGroup
           club={event.club}
           logos={logos}
           override={event.logoOverride}
         />
-        <span>{event.club.toLocaleUpperCase("tr-TR")}</span>
+        <span><InlineText value={event.club} onChange={onEdit?value=>onEdit(event.id,"club",value):undefined} label="Kulüp adını düzenle"/></span>
       </div>
-      <h3>{event.title}</h3>
-      <div className="time">{event.time}{event.endDate&&event.endDate!==event.date?` · Bitiş: ${new Date(event.endDate+"T12:00:00").toLocaleDateString("tr-TR")}`:""}</div>
+      <h3 style={event.design?.titleSize?{fontSize:`calc(${event.design.titleSize}px * var(--studio-type-scale,1))`}:undefined}><InlineText value={event.title} onChange={onEdit?value=>onEdit(event.id,"title",value):undefined} label="Etkinlik adını düzenle"/></h3>
+      <div className="time"><InlineText value={event.time} onChange={onEdit?value=>onEdit(event.id,"time",value):undefined} label="Etkinlik saatini düzenle"/>{event.endDate&&event.endDate!==event.date?` · Bitiş: ${new Date(event.endDate+"T12:00:00").toLocaleDateString("tr-TR")}`:""}</div>
       <div className="meta">
         <span>
-          <MapPin /> {event.location || "Mekân bilgisi eklenecek"}
+          <MapPin /> <InlineText value={event.location || "Mekân bilgisi eklenecek"} onChange={onEdit?value=>onEdit(event.id,"location",value):undefined} label="Etkinlik mekânını düzenle"/>
         </span>
         <span className="campus">{campusLabel(event.campus)}</span>
       </div>
@@ -1367,6 +1393,7 @@ function EventCard({
   );
 }
 function EventDesign({
+  onEdit,selectedId,
   grouped,
   logos,
   format,
@@ -1375,6 +1402,8 @@ function EventDesign({
   dragged,
 }: {
   grouped: [string, EventItem[]][];
+  onEdit?:(id:string,key:keyof EventItem,value:string)=>void;
+  selectedId?:string;
   logos: Record<string, string>;
   format: Format;
   onSelect: (id: string) => void;
@@ -1411,7 +1440,7 @@ function EventDesign({
                 key={i}
               >
                 {row.map((e) => (
-                  <EventCard
+                  <EventCard onEdit={onEdit} selectedId={selectedId}
                     key={e.id}
                     event={e}
                     logos={logos}
@@ -1545,6 +1574,7 @@ function BatchExports({
   background,
   range,
   mailTitle,
+  settings,
   mailHeight,
 }: {
   grouped: [string, EventItem[]][];
@@ -1554,6 +1584,7 @@ function BatchExports({
   background: string;
   range: string;
   mailTitle: string;
+  settings:any;
   mailHeight: number;
 }) {
   const batchDragged = useRef<string | null>(null),
@@ -1595,7 +1626,7 @@ function BatchExports({
           data-export-name={`02-post-sayfa-${i + 1}.png`}
           data-export-width="1080"
           data-export-height="1350"
-          style={{ width: 1080, height: 1350, backgroundImage: bg }}
+          style={{ ...canvasDesignStyle(settings,"post"),width: 1080, height: 1350, backgroundImage: bg }}
         >
           <DesignHeader
             range={items[0] ? displayDate(items[0].date) : range}
@@ -1619,7 +1650,7 @@ function BatchExports({
           data-export-name={`03-story-sayfa-${i + 1}.png`}
           data-export-width="1080"
           data-export-height="1920"
-          style={{ width: 1080, height: 1920, backgroundImage: bg }}
+          style={{ ...canvasDesignStyle(settings,"story"),width: 1080, height: 1920, backgroundImage: bg }}
         >
           <DesignHeader
             range={items[0] ? displayDate(items[0].date) : range}
@@ -1641,7 +1672,7 @@ function BatchExports({
         data-export-name="04-haftalik-ozet.png"
         data-export-width="1080"
         data-export-height="1350"
-        style={{ width: 1080, height: 1350, backgroundImage: bg }}
+        style={{ ...canvasDesignStyle(settings,"post"),width: 1080, height: 1350, backgroundImage: bg }}
       >
         <DesignHeader range={range} count={events.length} />
         <SummaryGrid events={events} logos={logos} />
@@ -1652,7 +1683,7 @@ function BatchExports({
         data-export-name="05-haftalik-ozet-story.png"
         data-export-width="1080"
         data-export-height="1920"
-        style={{ width: 1080, height: 1920, backgroundImage: bg }}
+        style={{ ...canvasDesignStyle(settings,"story"),width: 1080, height: 1920, backgroundImage: bg }}
       >
         <DesignHeader range={range} count={events.length} />
         <SummaryGrid events={events} logos={logos} />

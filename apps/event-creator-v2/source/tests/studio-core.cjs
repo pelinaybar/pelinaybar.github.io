@@ -1,5 +1,5 @@
 const ts=require('typescript'),fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict'),cache={};
-function moduleLoad(name){if(cache[name])return cache[name];const code=ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../app',name+'.tsx'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;const sandbox={require:p=>p.startsWith('./')?moduleLoad(p.slice(2)):require(p),exports:{}};vm.runInNewContext(code,sandbox);return cache[name]=sandbox.exports;}
+function moduleLoad(name){if(cache[name])return cache[name];const code=ts.transpileModule(fs.readFileSync(require('node:path').join(__dirname,'../app',name+'.tsx'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2017,module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText;const sandbox={require:p=>p.startsWith('./')?moduleLoad(p.slice(2)):require(p),exports:{}};vm.runInNewContext(code,sandbox);return cache[name]=sandbox.exports;}
 const c=moduleLoad('studio-core'),t=moduleLoad('studio-tools');
 const logos={avr斯:'unused',avrupatipogrencileribirligikulubu:'avrupa',tipogrencileribirligikulubu:'tip',genclikkulubu:'genclik',projegelistirmevegenclikkulubu:'proje',uskudarbilisimkulubu:'bilisim'};
 assert.equal(c.resolveLogo('Tıp Öğrencileri Birliği Kulübü',logos).src,'tip');assert.equal(c.resolveLogo('Proje Geliştirme ve Gençlik Kulübü',logos).src,'proje');assert.equal(c.resolveLogo('Bilişim Kulübü',logos).src,'bilisim');assert.equal(c.resolveLogo('Fizyoterapi ve Protez Ortez Kulübü',logos).status,'missing');assert.equal(c.resolveLogo('Gençlik',logos).status,'review');
@@ -77,3 +77,59 @@ assert.equal(m.validateProject({events:rows,settings:{mailTitle:42}}).project.se
 assert.equal(m.validateProject({events:rows,settings:{mailTitle:''}}).project.settings.mailTitle,'');
 assert.equal(m.projectSignature({events:rows,settings:{}}),m.projectSignature({events:rows,settings:{mailTitle:undefined}}));
 console.log('4 custom mail heading persistence, validation and automatic reset assertions passed');
+
+const layout=moduleLoad('studio-layout'),imp=moduleLoad('studio-import');
+const five=Array.from({length:5},(_,i)=>({...ok,id:'p'+i,date:'2026-12-21'}));
+const hs=Object.fromEntries(five.map(e=>[e.id,200]));
+let packedPages=layout.packDesignedPages([['2026-12-21',five]],hs,950,11,{maxCards:4});
+assert.deepEqual(Array.from(packedPages,p=>p.length),[4,1]);
+const balanced=layout.packDesignedPages([['2026-12-21',five]],hs,950,11,{maxCards:4,balance:true});
+assert.deepEqual(Array.from(balanced,p=>p.length),[3,2]);
+assert.equal(layout.moveCardBetweenPages(packedPages,'p4',0,hs,950,11,4).error.includes('alan'),true);
+const moved=layout.moveCardBetweenPages(packedPages,'p3',1,hs,950,11,4).pages;
+assert.deepEqual(Array.from(moved,p=>p.length),[3,2]);
+const restoredPages=layout.packDesignedPages([['2026-12-21',five]],hs,950,11,{maxCards:4,pages:moved.map(p=>p.map(e=>e.id))});
+assert.deepEqual(Array.from(restoredPages,p=>Array.from(p,e=>e.id)),Array.from(moved,p=>Array.from(p,e=>e.id)));
+const nextDay={...five[0],id:'nextday',date:'2026-12-22'};
+assert.ok(layout.moveCardBetweenPages([five.slice(0,2),[nextDay]],'p0',1,hs,950,11,4).error.includes('gün'));
+const resized=layout.packDesignedPages([['2026-12-21',five]],{...hs,p0:800},950,11,{maxCards:4,pages:moved.map(p=>p.map(e=>e.id))});
+assert.equal(new Set(resized.flat().map(e=>e.id)).size,5);
+for(const p of resized)assert.ok(p.reduce((n,e)=>n+({...hs,p0:800}[e.id]),0)+Math.max(0,p.length-1)*11<=950);
+// Dates, manual boundaries, deletions and newly added records must never lose or repeat an event.
+for(let count=1;count<=120;count++){
+ const items=Array.from({length:count},(_,i)=>({...ok,id:'evt'+i,date:i%2?'2026-12-22':'2026-12-21'}));
+ const grouped=[...new Set(items.map(e=>e.date))].sort().map(d=>[d,items.filter(e=>e.date===d)]);
+ const heights=Object.fromEntries(items.map((e,i)=>[e.id,150+i%5*15]));
+ for(const balance of [true,false]){
+  const result=layout.packDesignedPages(grouped,heights,940,12,{maxCards:4,balance,pages:[['evt0','evt1','removed'],['evt2','evt3']]});
+  assert.equal(result.flat().length,count);assert.equal(new Set(result.flat().map(e=>e.id)).size,count);
+  for(const p of result){assert.ok(p.length<=4);assert.equal(new Set(p.map(e=>e.date)).size,1);assert.ok(p.reduce((n,e)=>n+heights[e.id],0)+Math.max(0,p.length-1)*12<=940);}
+ }
+}
+const styledOld={...ok,id:'old',title:'Kitap Tahlilleri',date:'2026-12-21',time:'12.30 - 13.30',design:{color:'#008888',titleSize:25,logoSize:64},logoOverride:customLogo,order:3};
+const untouched={...ok,id:'keep',title:'Korunacak Etkinlik',date:'2026-12-24'};
+const changedIncoming={...styledOld,id:'excel1',time:'14:00–15:00',location:'Yeni salon',design:undefined,logoOverride:undefined,order:undefined};
+const newIncoming={...ok,id:'excel2',title:'Yeni Etkinlik',date:'2026-12-25'};
+const diff=imp.compareEventLists([styledOld,untouched],[changedIncoming,newIncoming]);
+assert.equal(diff.changed,1);assert.equal(diff.added,1);assert.equal(diff.missing.length,1);
+const mergedEvents=imp.mergeEventLists(diff);
+assert.equal(mergedEvents.length,3);assert.equal(mergedEvents[0].id,'old');assert.equal(mergedEvents[0].time,'14:00–15:00');assert.equal(mergedEvents[0].logoOverride,customLogo);assert.equal(mergedEvents[0].design.color,'#008888');assert.equal(mergedEvents[0].order,3);
+assert.equal(imp.mergeEventLists(diff,{removeMissing:true}).length,2);
+assert.equal(imp.mergeEventLists(diff,{skipChanges:['excel1']})[0].time,styledOld.time);
+assert.equal(imp.compareEventLists([styledOld],[{...styledOld,id:'new-id',time:'12:30–13:30'}]).unchanged,1);
+assert.equal(imp.compareEventLists([styledOld],[{...styledOld,id:'date-change',date:'2026-12-22'}]).changed,1);
+assert.equal(imp.compareEventLists([styledOld],[{...styledOld,id:'title-change',title:'Yeni başlık'}]).changed,1);
+const ambiguous=imp.compareEventLists([{...styledOld,id:'repeat1'},{...styledOld,id:'repeat2'}],[{...changedIncoming,id:'a'},{...changedIncoming,id:'b'}]);
+assert.equal(ambiguous.changed,0);assert.equal(ambiguous.added,2);
+const chosen=imp.compareEventLists([{...styledOld,id:'repeat1'},{...styledOld,id:'repeat2'}],[{...changedIncoming,id:'a'}],{a:'repeat2'});
+assert.equal(chosen.rows[0].previous.id,'repeat2');
+assert.equal(imp.compareEventLists([styledOld],[changedIncoming],{excel1:''}).added,1);
+const newSettings={theme:'kampus',layouts:{post:{maxCards:3,balance:true,gap:15,padding:18,fontScale:1.1,pages:[['old']]}},savedThemes:[{id:'preset',name:'SKS Özel',theme:'minimal',layouts:{post:{gap:14}}}]};
+const projectWithDesign=m.validateProject({events:[styledOld],settings:newSettings}).project;
+assert.equal(projectWithDesign.events[0].design.titleSize,25);assert.equal(projectWithDesign.settings.theme,'kampus');assert.equal(projectWithDesign.settings.layouts.post.pages[0][0],'old');
+const designRoundTrip=m.validateProject(c.readHistory(c.packHistory([projectWithDesign]))[0]).project;
+assert.equal(designRoundTrip.settings.savedThemes[0].name,'SKS Özel');assert.equal(designRoundTrip.settings.layouts.post.maxCards,3);
+assert.equal(layout.normalizeEventDesign({color:'red',titleSize:900,logoSize:1}).color,undefined);assert.equal(layout.normalizeEventDesign({titleSize:900}).titleSize,44);
+assert.equal(layout.normalizeLayout({fontScale:99,maxCards:-1,gap:NaN}).fontScale,1.25);
+assert.equal(m.projectSignature({events:five,settings:{}}),m.projectSignature({events:five,settings:layout.normalizeStudioSettings({})}));
+console.log('Workspace pagination, balancing, manual moves, safety, import diff/merge and theme persistence checks passed (1–120 records)');
