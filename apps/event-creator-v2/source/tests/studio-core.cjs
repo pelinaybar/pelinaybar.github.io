@@ -133,3 +133,9 @@ assert.equal(layout.normalizeEventDesign({color:'red',titleSize:900,logoSize:1})
 assert.equal(layout.normalizeLayout({fontScale:99,maxCards:-1,gap:NaN}).fontScale,1.25);
 assert.equal(m.projectSignature({events:five,settings:{}}),m.projectSignature({events:five,settings:layout.normalizeStudioSettings({})}));
 console.log('Workspace pagination, balancing, manual moves, safety, import diff/merge and theme persistence checks passed (1–120 records)');
+
+const React=require('react'),server=require('react-dom/server');
+const ImportReview=moduleLoad('studio-import-review').default;
+const reviewHtml=server.renderToStaticMarkup(React.createElement(ImportReview,{current:[styledOld,untouched],incoming:[changedIncoming,newIncoming],onBack:()=>{},onApply:()=>{}}));
+assert.ok(reviewHtml.includes('Yeni salon'));assert.ok(reviewHtml.includes('Korunacak Etkinlik'));assert.ok(reviewHtml.includes('Seçilen değişiklikleri uygula'));
+console.log('Excel update review renders changed values and missing records before confirmation');
