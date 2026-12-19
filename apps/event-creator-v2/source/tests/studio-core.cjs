@@ -69,3 +69,11 @@ for(const [width,height] of [[274,206],[274,396],[274,154],[180,110]]) {
 assert.equal(fitSummaryLogos(12,274,206).columns,4);
 assert.equal(fitSummaryLogos(0,274,206).size,0);
 console.log('Daily summary fit passed for 1–2000 logos in post, story, holiday and compact areas');
+
+// Custom mail headings survive backup/history validation and return to automatic mode.
+const mailProject=m.validateProject({events:rows,settings:{mailTitle:'21–27 Aralık 2026 Haftalık Etkinlik Programı'}}).project;
+assert.equal(m.validateProject(c.readHistory(c.packHistory([mailProject]))[0]).project.settings.mailTitle,mailProject.settings.mailTitle);
+assert.equal(m.validateProject({events:rows,settings:{mailTitle:42}}).project.settings.mailTitle,undefined);
+assert.equal(m.validateProject({events:rows,settings:{mailTitle:''}}).project.settings.mailTitle,'');
+assert.equal(m.projectSignature({events:rows,settings:{}}),m.projectSignature({events:rows,settings:{mailTitle:undefined}}));
+console.log('4 custom mail heading persistence, validation and automatic reset assertions passed');

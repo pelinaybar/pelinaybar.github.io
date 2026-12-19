@@ -655,6 +655,7 @@ export default function Home() {
     );
   }, [events]);
   const rangeExact = useMemo(()=>{const ds=events.map(e=>e.date).filter(Boolean).sort();if(!ds.length)return "Hafta seçilmedi";return `${displayDate(weekBounds(ds[0]).start)} – ${displayDate(weekBounds(ds.at(-1)).end)}`;},[events]);
+  const mailTitle = settings.mailTitle?.trim() || rangeExact;
   function addHistory(label: string, items: EventItem[]) {
     const snapshot: DraftSnapshot = {
       id: crypto.randomUUID(),
@@ -881,6 +882,22 @@ export default function Home() {
                 },
               )}
             </div>
+            {format === "mail" && (
+              <div className="mail-title-editor">
+                <label htmlFor="mail-title">Mail bülteni başlığı</label>
+                <textarea
+                  id="mail-title"
+                  rows={2}
+                  maxLength={160}
+                  value={settings.mailTitle ?? rangeExact}
+                  placeholder={rangeExact}
+                  aria-describedby="mail-title-help"
+                  onChange={e=>commitProject({settings:{...settings,mailTitle:e.target.value}})}
+                />
+                <small id="mail-title-help">Başlık tarihlerden otomatik oluşturulur; isterseniz değiştirebilirsiniz.</small>
+                <button type="button" disabled={settings.mailTitle === undefined} onClick={()=>commitProject({settings:{...settings,mailTitle:undefined}})}>Otomatik başlığa dön</button>
+              </div>
+            )}
           </section>
           <section className="control-section">
             <Title
@@ -1039,7 +1056,7 @@ export default function Home() {
                   (format === "post" || format === "story") &&
                   socialPages[page]?.[0]
                     ? displayDate(socialPages[page][0].date)
-                    : rangeExact
+                    : format === "mail" ? mailTitle : rangeExact
                 }
                 count={
                   format === "post" || format === "story"
@@ -1073,6 +1090,7 @@ export default function Home() {
         logos={logos}
         background={background}
         range={rangeExact}
+        mailTitle={mailTitle}
         mailHeight={mailHeight}
       />
     </main>
@@ -1526,6 +1544,7 @@ function BatchExports({
   logos,
   background,
   range,
+  mailTitle,
   mailHeight,
 }: {
   grouped: [string, EventItem[]][];
@@ -1534,6 +1553,7 @@ function BatchExports({
   logos: Record<string, string>;
   background: string;
   range: string;
+  mailTitle: string;
   mailHeight: number;
 }) {
   const batchDragged = useRef<string | null>(null),
@@ -1557,7 +1577,7 @@ function BatchExports({
         data-export-height={mailHeight}
         style={{ width: 1200, height: "auto", minHeight: mailHeight, backgroundImage: bg }}
       >
-        <DesignHeader range={range} count={events.length} />
+        <DesignHeader range={mailTitle} count={events.length} />
         <EventDesign
           grouped={grouped}
           logos={logos}

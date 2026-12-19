@@ -1,2 +1,2 @@
-:HL["/apps/event-creator-v2/_next/static/css/076b20fd63ee1e98.css","style"]
-0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}},"staleTime":300,"buildId":"1IghsoCsj5j2vCdhUb70l"}
+:HL["/apps/event-creator-v2/_next/static/css/39d68979ea5f75aa.css","style"]
+0:{"tree":{"name":"","param":null,"prefetchHints":16,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":0,"slots":null}}},"staleTime":300,"buildId":"q0y1MeZaA-uI38iTgLwvs"}
