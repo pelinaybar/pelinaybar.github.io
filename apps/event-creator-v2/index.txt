@@ -2,7 +2,7 @@
 2:I[7121,[],""]
 3:I[4581,[],""]
 4:I[1304,[],"ClientPageRoot"]
-5:I[5169,["524","static/chunks/2170a4aa-79a66340588c82f0.js","463","static/chunks/ede5dfc2-a8f16bc460cebd40.js","874","static/chunks/874-5c4c9047532af7d7.js","974","static/chunks/app/page-ae0241cc08d35c7f.js"],"default"]
+5:I[5169,["524","static/chunks/2170a4aa-79a66340588c82f0.js","463","static/chunks/ede5dfc2-a8f16bc460cebd40.js","874","static/chunks/874-5c4c9047532af7d7.js","974","static/chunks/app/page-63fed88fcedfe206.js"],"default"]
 8:I[484,[],"OutletBoundary"]
 9:"$Sreact.suspense"
 b:I[484,[],"ViewportBoundary"]

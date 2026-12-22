@@ -1,16 +1,18 @@
 ﻿fileName,displayName
 adli_bilimler_ve_ceza_adaleti_kulubu.png,ADLİ BİLİMLER VE CEZA ADALETİ KULÜBÜ
+aile_ve_kadin_kulubu.png,AİLE VE KADIN KULÜBÜ
+alara_kulubu.png,ALARA KULÜBÜ
 ameliyathane_hizmetleri_kulubu.png,AMELİYATHANE HİZMETLERİ KULÜBÜ
 anestezi_kulubu.png,ANESTEZİ KULÜBÜ
 animasyon_kulubu.png,ANİMASYON KULÜBÜ
 avrupa_tip_ogrencileri_birligi_kulubu_emsa.png,AVRUPA TIP ÖĞRENCİLERİ BİRLİĞİ KULÜBÜ (EMSA)
 beslenme_ve_diyetetik_kulubu.png,BESLENME VE DİYETETİK KULÜBÜ
 bilim_kurgu_ve_fantastik_kultur_kulubu.png,BİLİM KURGU VE FANTASTİK KÜLTÜR KULÜBÜ
-bir_bakim_bir_dokunus_kulubu.png,BİR BAKIM BİR DOKUNUŞ KULÜBÜ
+bir_bakim_bin_dokunus_kulubu.png,BİR BAKIM BİN DOKUNUŞ KULÜBÜ
 biyoteknoloji_ve_biyomuhendislik_kulubu.png,BİYOTEKNOLOJİ VE BİYOMÜHENDİSLİK KULÜBÜ
 bobrek_dostlari_kulubu.png,BÖBREK DOSTLARI KULÜBÜ
-chemical_engineering_society_kulubu.png,CHEMICAL ENGINEERING SOCIETY KULÜBÜ
 cagin_vicdani_kulubu.png,ÇAĞIN VİCDANI KULÜBÜ
+chemical_engineering_society_kulubu.png,CHEMICAL ENGINEERING SOCIETY KULÜBÜ
 cocuk_gelisimi_kulubu.png,ÇOCUK GELİŞİMİ KULÜBÜ
 cocuk_hizmetleri_kulubu.png,ÇOCUK HİZMETLERİ KULÜBÜ
 dans_kulubu.png,DANS KULÜBÜ
@@ -25,7 +27,7 @@ ergoterapi_kulubu.png,ERGOTERAPİ KULÜBÜ
 felsefe_kulubu.png,FELSEFE KULÜBÜ
 fikir_ve_aksiyon_kulubu.png,FİKİR VE AKSİYON KULÜBÜ
 finansal_okuryazarlik_kulubu.png,FİNANSAL OKURYAZARLIK KULÜBÜ
-fizyoterapi_ve_ortez_protez_kulubu.png,FİZYOTERAPİ VE ORTEZ-PROTEZ KULÜBÜ
+fizyoterapi_ve_ortez-protez_kulubu.png,FİZYOTERAPİ VE ORTEZ-PROTEZ KULÜBÜ
 fizyoterapi_ve_rehabilitasyon_kulubu.png,FİZYOTERAPİ VE REHABİLİTASYON KULÜBÜ
 gazetecilik_kulubu.png,GAZETECİLİK KULÜBÜ
 gelecegin_liderleri_kulubu.png,GELECEĞİN LİDERLERİ KULÜBÜ
@@ -38,20 +40,26 @@ genc_yesilay_kulubu.png,GENÇ YEŞİLAY KULÜBÜ
 genclik_kulubu.png,GENÇLİK KULÜBÜ
 geropsikoloji_kulubu.png,GEROPSİKOLOJİ KULÜBÜ
 gida_kulubu.png,GIDA KULÜBÜ
+girisimcilik_kulubu.png,GİRİŞİMCİLİK KULÜBÜ
 google_developer_groups_on_campus_kulubu.png,GOOGLE DEVELOPER GROUPS ON CAMPUS KULÜBÜ
 guc_istenci_dostluk_ve_dayanisma_kulubu.png,GÜÇ İSTENCİ DOSTLUK VE DAYANIŞMA KULÜBÜ
+guzellik_ve_bakim_kulubu.png,GÜZELLİK VE BAKIM KULÜBÜ
 haydi_tut_elimi_kulubu.png,HAYDİ TUT ELİMİ KULÜBÜ
 hayvanlari_koruma_kulubu.png,HAYVANLARI KORUMA KULÜBÜ
 hemsirelik_kulubu.png,HEMŞİRELİK KULÜBÜ
 ieee_ogrenci_kolu_kulubu.png,IEEE ÖĞRENCİ KOLU KULÜBÜ
-intercultural_kulubu.png,INTERCULTURAL KULÜBÜ
 ilk_ve_acil_yardim_kulubu.png,İLK VE ACİL YARDIM KULÜBÜ
+intercultural_kulubu.png,INTERCULTURAL KULÜBÜ
 kalite_kulubu.png,KALİTE KULÜBÜ
 kizilay_kulubu.png,KIZILAY KULÜBÜ
 kolektif_kulubu.png,KOLEKTİF KULÜBÜ
+kurum-sks.png,Sağlık Kültür ve Spor Daire Başkanlığı
+kurum-uu.png,Üsküdar Üniversitesi
 laboratuvar_teknikerligi_kulubu.png,LABORATUVAR TEKNİKERLİĞİ KULÜBÜ
 losemili_cocuklara_fayda_kulubu.png,LÖSEMİLİ ÇOCUKLARA FAYDA KULÜBÜ
-model_birlesmis_milletler_kulubu.png,MODEL BİRLEŞMİŞ MİLLETLER KULÜBÜ
+meclis_kursusu_kulubu.png,MECLİS KÜRSÜSÜ KULÜBÜ
+mitolojik_fantazya_kulubu.png,MİTOLOJİK FANTAZYA KULÜBÜ
+model_birlesmis_milletler_mun_kulubu.png,MODEL BİRLEŞMİŞ MİLLETLER (MUN) KULÜBÜ
 molekuler_biyoloji_ve_genetik_kulubu.png,MOLEKÜLER BİYOLOJİ VE GENETİK KULÜBÜ
 mucizeye_ilk_dokunus_kulubu.png,MUCİZEYE İLK DOKUNUŞ KULÜBÜ
 muzik_kulubu.png,MÜZİK KULÜBÜ
@@ -64,10 +72,11 @@ podoloji_kulubu.png,PODOLOJİ KULÜBÜ
 politika_ve_analiz_kulubu.png,POLİTİKA VE ANALİZ KULÜBÜ
 pozitif_psikoloji_kulubu.png,POZİTİF PSİKOLOJİ KULÜBÜ
 psikoloji_kulubu.png,PSİKOLOJİ KULÜBÜ
+rx_uskudar_kulubu.png,RX ÜSKÜDAR KULÜBÜ
 saglik_yonetimi_kulubu.png,SAĞLIK YÖNETİMİ KULÜBÜ
-saglikta_enformasyon_dijitallesme_ve_yonetim.png,SAĞLIKTA ENFORMASYON DİJİTALLEŞME VE YÖNETİM
+saglikta_enformasyon_dijitallesme_ve_yonetim_kulubu.png,SAĞLIKTA ENFORMASYON DİJİTALLEŞME VE YÖNETİM KULÜBÜ
 satir_arasi_okuma_yazma_ve_atolye_kulubu.png,SATIR ARASI OKUMA – YAZMA VE ATÖLYE KULÜBÜ
-senaryo_bazli_isg_kulubu.png,SENARYO BAZLI İSG KULÜBÜ
+senaryo_bazli_isg_uygulamalari_kulubu.png,SENARYO BAZLI İSG UYGULAMALARI KULÜBÜ
 sessizligi_boz_kulubu.png,SESSİZLİĞİ BOZ KULÜBÜ
 sinema_kulubu.png,SİNEMA KULÜBÜ
 sivil_savunma_kulubu.png,SİVİL SAVUNMA KULÜBÜ
@@ -75,13 +84,16 @@ sosyal_hizmet_kulubu.png,SOSYAL HİZMET KULÜBÜ
 sosyoloji_kulubu.png,SOSYOLOJİ KULÜBÜ
 stratejik_arastirmalar_ve_gelistirme_kulubu.png,STRATEJİK ARAŞTIRMALAR VE GELİŞTİRME KULÜBÜ
 surdurulebilir_kalkinma_kulubu.png,SÜRDÜRÜLEBİLİR KALKINMA KULÜBÜ
+sync_spark_kulubu.png,SYNC SPARK KULÜBÜ
 tarih_kulubu.png,TARİH KULÜBÜ
 tarih_ve_kultur_kulubu.png,TARİH VE KÜLTÜR KULÜBÜ
 tasarim_kulubu.png,TASARIM KULÜBÜ
 the_peoples_kulubu.png,THE PEOPLE'S KULÜBÜ
+tibbi_ve_aromatik_bitkiler_kulubu.png,TIBBİ VE AROMATİK BİTKİLER KULÜBÜ
 tiyatro_kulubu.png,TİYATRO KULÜBÜ
 turkce_konusma_kulubu.png,TÜRKÇE KONUŞMA KULÜBÜ
 uluslararasi_diplomasi_kulubu.png,ULUSLARARASI DİPLOMASİ KULÜBÜ
+us_gorus_optisyenlik_kulubu.png,ÜS GÖRÜŞ OPTİSYENLİK KULÜBÜ
 uskudar_biyomedikal_kulubu.png,ÜSKÜDAR BİYOMEDİKAL KULÜBÜ
 uskudar_ceviri_kulubu.png,ÜSKÜDAR ÇEVİRİ KULÜBÜ
 uskudar_elektronorofizyoloji_kulubu.png,ÜSKÜDAR ELEKTRONÖROFİZYOLOJİ KULÜBÜ
